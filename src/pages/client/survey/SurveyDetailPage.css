@@ -53,23 +53,7 @@
   text-decoration: none;
 }
 
-.survey-detail__content {
-  margin-top: var(--space-6);
-  font-size: var(--fs-body);
-  line-height: 1.7;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  color: var(--color-text);
-}
-.survey-detail__link {
-  color: var(--color-saegil);
-  text-decoration: underline;
-  font-weight: 500;
-}
-.survey-detail__link:focus-visible {
-  outline: 2px solid var(--color-saegil);
-  outline-offset: 2px;
-}
+.survey-detail__content { margin-top: var(--space-6); }
 
 .survey-detail__actions { margin-top: var(--space-8); text-align: center; }
 

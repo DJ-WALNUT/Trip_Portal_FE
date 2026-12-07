@@ -4,6 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Calendar, User, Eye, Paperclip, ChevronDown } from 'lucide-react';
 import { Spinner } from '@/components/ui';
 import LucianIcon from '@/components/icons/LucianIcon';
+import MarkdownContent from '@/components/MarkdownContent';
 import { formatNoticeDate, getFileExt } from '@/lib/notice';
 import './NoticeDetailPage.css';
 
@@ -41,34 +42,6 @@ function NoticeDetailPage() {
       
       // 언마운트 시(페이지 나갈 때) ref 초기화는 굳이 필요 없음(새 컴포넌트 마운트되므로)
   }, [id, navigate]); // 의존성 배열 유지
-
-  // [NEW] 본문 내 URL을 찾아 하이퍼링크로 변환하는 함수
-  const renderContent = (content) => {
-    if (!content) return null;
-
-    // URL을 찾는 정규식 (http 또는 https로 시작하고 공백 전까지의 문자열)
-    const urlRegex = /(https?:\/\/[^\s]+)/g;
-
-    // 정규식으로 텍스트를 쪼갭니다.
-    return content.split(urlRegex).map((part, index) => {
-      if (part.match(urlRegex)) {
-        // URL이면 <a> 태그로 감싸서 반환
-        return (
-          <a 
-            key={index} 
-            href={part} 
-            target="_blank" 
-            rel="noopener noreferrer"
-            className="content-link"
-          >
-            {part}
-          </a>
-        );
-      }
-      // 일반 텍스트면 그냥 반환
-      return part;
-    });
-  };
 
   const isImageFile = (filename) => { // 파일 확장자가 이미지인지 확인하는 헬퍼 함수
     return /\.(jpg|jpeg|png|gif|webp)$/i.test(filename);
@@ -136,9 +109,7 @@ function NoticeDetailPage() {
         )}
 
         {/* 3. 게시글 본문 */}
-        <div className="post-content">
-          {renderContent(notice.content)}
-        </div>
+        <MarkdownContent className="post-content">{notice.content}</MarkdownContent>
 
         {/* 3-1. 이미지 미리보기 영역 (첨부파일 중 이미지인 것만 추출) */}
         {notice.files && notice.files.filter(f => isImageFile(f.filename)).length > 0 && (

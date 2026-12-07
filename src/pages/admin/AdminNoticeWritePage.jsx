@@ -3,6 +3,7 @@ import axios from 'axios';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Upload, Paperclip, X } from 'lucide-react';
 import { Field, Toggle, Button, Card, PageHeader } from '@/components/ui';
+import MarkdownEditor from '@/components/MarkdownEditor';
 import './AdminCommon.css';
 import './AdminNotice.css';
 
@@ -209,9 +210,7 @@ function AdminNoticeWritePage() {
           </label>
         </div>
 
-        <Field label="내용" htmlFor="notice-content">
-          <textarea id="notice-content" name="content" value={formData.content} onChange={handleChange} />
-        </Field>
+        <MarkdownEditor id="notice-content" name="content" value={formData.content} onChange={handleChange} />
 
         <div className="notice-form__actions">
           <Button variant="ghost" onClick={() => navigate('/admin/notices')}>취소</Button>

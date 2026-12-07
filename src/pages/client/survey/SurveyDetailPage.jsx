@@ -5,21 +5,8 @@ import { Calendar, Eye, Clock, Gift, Hourglass, ExternalLink } from 'lucide-reac
 import { Badge, Button, Spinner } from '@/components/ui';
 import { formatNoticeDate } from '@/lib/notice';
 import { getSurveyBadge, isSafeSurveyLink } from '@/lib/survey';
+import MarkdownContent from '@/components/MarkdownContent';
 import './SurveyDetailPage.css';
-
-const URL_RE = /(https?:\/\/[^\s]+)/g;
-
-// 본문 안의 URL을 새 탭 링크로 바꾼다
-function renderContent(content) {
-  if (!content) return null;
-  return content.split(URL_RE).map((part, index) => (
-    /^https?:\/\//.test(part) ? (
-      <a key={index} href={part} target="_blank" rel="noopener noreferrer" className="survey-detail__link">
-        {part}
-      </a>
-    ) : part
-  ));
-}
 
 function SurveyDetailPage() {
   const { id } = useParams();
@@ -121,7 +108,7 @@ function SurveyDetailPage() {
           </Button>
         ) : null}
 
-        <div className="survey-detail__content">{renderContent(survey.content)}</div>
+        <MarkdownContent className="survey-detail__content">{survey.content}</MarkdownContent>
 
         <div className="survey-detail__actions">
           <Button variant="ghost" onClick={goList}>목록으로</Button>

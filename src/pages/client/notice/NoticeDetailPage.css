@@ -41,8 +41,7 @@
 .attachment-toggle-btn[aria-expanded='true'] .chevron { transform: rotate(180deg); }
 .attachment-toggle-btn:focus-visible,
 .attach-link:focus-visible,
-.list-btn:focus-visible,
-.post-content a:focus-visible {
+.list-btn:focus-visible {
   outline: 2px solid var(--color-saegil);
   outline-offset: 2px;
 }
@@ -87,16 +86,6 @@
 .post-content {
   margin-top: var(--space-6);
   max-width: 720px;
-  font-size: var(--fs-body);
-  line-height: 1.7;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  color: var(--color-text);
-}
-.post-content .content-link {
-  color: var(--color-saegil);
-  text-decoration: underline;
-  font-weight: 500;
 }
 
 .post-image-grid {

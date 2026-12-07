@@ -10,11 +10,6 @@
 .notice-form .ui-field textarea { min-height: 280px; resize: vertical; }
 .notice-form__fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .notice-form__legend { margin: 0 0 var(--space-2); padding: 0; font-size: var(--fs-body); font-weight: 600; color: var(--gray-800); }
-.segmented { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius-control); margin-bottom: var(--space-4); }
-.segmented__item { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-4); border-radius: calc(var(--radius-control) - 2px); cursor: pointer; font-weight: 600; color: var(--color-text-muted); }
-.segmented__item input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.segmented__item:has(input:checked) { background: var(--color-navy-900); color: #fff; }
-.segmented__item:has(input:focus-visible) { outline: 2px solid var(--color-saegil); outline-offset: 2px; }
 .notice-fixed { margin-bottom: var(--space-4); }
 
 .dropzone {

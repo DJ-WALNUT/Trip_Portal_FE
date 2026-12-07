@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Field, Toggle, Button, Card, PageHeader } from '@/components/ui';
+import MarkdownEditor from '@/components/MarkdownEditor';
 import { isSafeSurveyLink } from '@/lib/survey';
 import './AdminCommon.css';
 import './AdminSurvey.css';
@@ -120,9 +121,7 @@ function AdminSurveyWritePage() {
             <input type="text" id="survey-reward" name="reward" value={formData.reward} onChange={handleChange} placeholder="추첨 기프티콘" maxLength={50} />
           </Field>
         </div>
-        <Field label="내용" htmlFor="survey-content">
-          <textarea id="survey-content" name="content" value={formData.content} onChange={handleChange} />
-        </Field>
+        <MarkdownEditor id="survey-content" name="content" value={formData.content} onChange={handleChange} />
         <div className="admin-survey-form__toggle">
           <Toggle id="survey-public" name="is_public" checked={formData.is_public} onChange={handleChange} label="공개" />
         </div>
