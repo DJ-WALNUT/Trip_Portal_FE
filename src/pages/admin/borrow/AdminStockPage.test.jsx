@@ -59,6 +59,73 @@ describe('AdminStockPage', () => {
     expect(window.alert).toHaveBeenCalledWith('재고가 전체 저장되었습니다.')
   })
 
+  it('edits 최대수량 per row and saves it', async () => {
+    const { table } = await setup()
+    const user = userEvent.setup()
+    const input = table.getByRole('spinbutton', { name: '우산 최대수량' })
+    expect(input).toHaveValue(1)
+    await user.clear(input)
+    await user.type(input, '3')
+    expect(table.getByText('수정됨')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '전체 재고 저장하기' }))
+    expect(axios.post).toHaveBeenCalledWith('/api/admin/stock/update', {
+      items: expect.arrayContaining([expect.objectContaining({ 물품: '우산', 최대수량: '3' })]),
+    })
+  })
+
+  it('add form sends max_qty', async () => {
+    localStorage.setItem('adminRole', 'master')
+    await setup()
+    const user = userEvent.setup()
+    Object.defineProperty(window, 'location', { configurable: true, value: { ...window.location, reload: vi.fn() } })
+    await user.type(screen.getByLabelText('물품명'), '볼펜')
+    await user.type(screen.getByLabelText('수량'), '10')
+    await user.type(screen.getByLabelText('카테고리'), '문구')
+    const max = screen.getByLabelText('최대수량')
+    await user.clear(max)
+    await user.type(max, '5')
+    await user.click(screen.getByRole('button', { name: '추가' }))
+    expect(axios.post).toHaveBeenCalledWith('/api/admin/stock/add', expect.objectContaining({ name: '볼펜', max_qty: '5' }))
+  })
+
+  it('save sends only changed rows and fields', async () => {
+    const { table } = await setup()
+    const user = userEvent.setup()
+    const input = table.getByRole('spinbutton', { name: '우산 최대수량' })
+    await user.clear(input)
+    await user.type(input, '3')
+    await user.click(screen.getByRole('button', { name: '전체 재고 저장하기' }))
+    expect(axios.post).toHaveBeenCalledWith('/api/admin/stock/update', {
+      items: [{ 물품: '우산', 최대수량: '3' }],
+    })
+  })
+
+  it('blocks saving an invalid 최대수량 with a message', async () => {
+    const { table } = await setup()
+    const user = userEvent.setup()
+    const input = table.getByRole('spinbutton', { name: '우산 최대수량' })
+    await user.clear(input)
+    await user.type(input, '0')
+    await user.click(screen.getByRole('button', { name: '전체 재고 저장하기' }))
+    expect(window.alert).toHaveBeenCalledWith('최대수량은 1 이상의 정수로 입력해주세요.')
+    expect(axios.post).not.toHaveBeenCalled()
+  })
+
+  it('add form blocks an invalid 최대수량', async () => {
+    localStorage.setItem('adminRole', 'master')
+    await setup()
+    const user = userEvent.setup()
+    await user.type(screen.getByLabelText('물품명'), '볼펜')
+    await user.type(screen.getByLabelText('수량'), '10')
+    await user.type(screen.getByLabelText('카테고리'), '문구')
+    const max = screen.getByLabelText('최대수량')
+    await user.clear(max)
+    await user.type(max, '2.5')
+    await user.click(screen.getByRole('button', { name: '추가' }))
+    expect(max).toBeInvalid()  // 브라우저 기본 검증(step=1, min=1)이 제출을 막는다
+    expect(axios.post).not.toHaveBeenCalled()
+  })
+
   it('delete confirm text', async () => {
     const { table } = await setup()
     const user = userEvent.setup()

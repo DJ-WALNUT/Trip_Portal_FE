@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import dayjs from '../../../lib/dayjs';
 import { Spinner, EmptyState } from '@/components/ui';
 import { useSiteInfo } from '@/context/SiteInfoContext';
+import { getQtyLimit } from '@/lib/stock';
 import StepIndicator from './StepIndicator';
 import BorrowItemStep from './BorrowItemStep';
 import BorrowFormStep from './BorrowFormStep';
@@ -20,7 +21,7 @@ function BorrowPage() {
   const [loading, setLoading] = useState(true); // 로딩 상태
   const [selectedCategory, setSelectedCategory] = useState('전체'); // 현재 탭
   const [searchTerm, setSearchTerm] = useState(''); // [추가] 검색어 상태
-  const [cart, setCart] = useState(new Set()); // 장바구니 (중복방지 Set 사용)
+  const [cart, setCart] = useState(new Map()); // 장바구니: 물품 이름 → 수량
   const [step, setStep] = useState(1); // 1: 물품 선택, 2: 정보 입력
   const [submitting, setSubmitting] = useState(false); // 신청 중 (중복 제출 방지)
   const submittingRef = useRef(false);
@@ -97,16 +98,48 @@ function BorrowPage() {
   // --- 3. 핸들러 함수들 ---
 
   // 물품 클릭 시 장바구니 토글
-  const toggleItem = (itemName, stock) => {
-    if (stock <= 0) return; // 재고 없으면 클릭 불가
+  const toggleItem = (item) => {
+    const itemName = item['물품'];
+    if (getQtyLimit(item) <= 0) return; // 재고 없으면 클릭 불가
 
-    const newCart = new Set(cart);
+    const newCart = new Map(cart);
     if (newCart.has(itemName)) {
       newCart.delete(itemName); // 이미 있으면 제거
     } else {
-      newCart.add(itemName); // 없으면 추가
+      newCart.set(itemName, 1); // 없으면 1개로 추가
     }
     setCart(newCart);
+  };
+
+  // 수량 변경 (0 이하면 선택 해제, 상한은 최대수량과 재고 중 작은 값)
+  const changeQty = (item, qty) => {
+    const itemName = item['물품'];
+    const newCart = new Map(cart);
+    if (qty <= 0) newCart.delete(itemName);
+    else newCart.set(itemName, Math.min(qty, getQtyLimit(item)));
+    setCart(newCart);
+  };
+
+  // 신청 실패(최대수량 변경·재고 부족 등) 후 최신 물품 정보로 장바구니 수량을 맞춘다
+  const reloadItemsAndClampCart = async () => {
+    try {
+      const res = await axios.get('/api/items');
+      if (res.data.status !== 'success') return;
+      const latest = res.data.data;
+      setItems(latest);
+      const byName = new Map(latest.map((item) => [item['물품'], item]));
+      setCart((prev) => {
+        const next = new Map();
+        prev.forEach((qty, name) => {
+          const item = byName.get(name);
+          const limit = item ? getQtyLimit(item) : 0;
+          if (limit > 0) next.set(name, Math.min(qty, limit));
+        });
+        return next;
+      });
+    } catch (err) {
+      console.error("물품 목록 갱신 실패:", err);
+    }
   };
 
   // 입력 폼 변경 핸들러
@@ -127,7 +160,7 @@ function BorrowPage() {
 
     const payload = {
       ...formData,
-      selected_items: Array.from(cart)
+      selected_items: Array.from(cart, ([name, qty]) => ({ name, qty }))
     };
 
     submittingRef.current = true;
@@ -146,7 +179,7 @@ function BorrowPage() {
         // --- 성공 페이지로 데이터 들고 이동! ---
         navigate('/success', {
           state: {
-            items: Array.from(cart),
+            items: Array.from(cart, ([name, qty]) => ({ name, qty })),
             date: formatDate(todayKST),      // 오늘 날짜
             returnDate: formatDate(returnDayKST) // 반납 예정일
           },
@@ -155,6 +188,7 @@ function BorrowPage() {
 
       } else {
         alert("실패: " + response.data.message);
+        await reloadItemsAndClampCart();
       }
     } catch (error) {
       console.error("신청 에러:", error);
@@ -190,6 +224,7 @@ function BorrowPage() {
             outOfStockItems={outOfStockItems}
             cart={cart}
             onToggle={toggleItem}
+            onQtyChange={changeQty}
             onNext={goToForm}
           />
         ) : (

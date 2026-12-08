@@ -114,3 +114,18 @@
     top: calc(var(--header-h) + var(--space-4));
   }
 }
+
+/* 여러 개 대여 가능 품목: 최대 개수 안내와 수량 조절 */
+.borrow-item-wrap { display: flex; flex-direction: column; gap: var(--space-2); }
+.borrow-item-wrap > .borrow-item { flex: 1; }
+.borrow-item__max { font-size: 12px; color: var(--color-navy-700); font-weight: 600; }
+.borrow-qty { display: flex; align-items: center; justify-content: center; gap: var(--space-3); }
+.borrow-qty__btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 1px solid var(--color-border); background: #fff; color: var(--color-navy-700); cursor: pointer;
+}
+.borrow-qty__btn:hover:not([aria-disabled="true"]) { border-color: var(--color-saegil); }
+.borrow-qty__btn[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
+.borrow-qty__btn:focus-visible { outline: 2px solid var(--color-saegil); outline-offset: 2px; }
+.borrow-qty__value { min-width: 2ch; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }

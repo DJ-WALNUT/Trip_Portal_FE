@@ -139,7 +139,7 @@ describe('BorrowPage wizard', () => {
     expect(axios.post).toHaveBeenCalledTimes(1)
     expect(axios.post).toHaveBeenCalledWith('/api/borrow', {
       name: '홍길동', student_id: '202312345', department: '컴퓨터공학과',
-      phone: '01012345678', selected_items: ['우산'],
+      phone: '01012345678', selected_items: [{ name: '우산', qty: 1 }],
     })
     await act(async () => { postResolve({ data: { status: 'success' } }) })
     expect(await screen.findByText('성공 페이지')).toBeInTheDocument()
@@ -170,6 +170,119 @@ describe('BorrowPage wizard', () => {
     fireEvent.submit(form); fireEvent.submit(form)
     expect(axios.post).toHaveBeenCalledTimes(1)
     await act(async () => { postResolve({ data: { status: 'fail', message: 'x' } }) })
+  })
+})
+
+describe('BorrowPage quantity', () => {
+  const QTY_ITEMS = [
+    { 물품: '우산', 카테고리: '생활', 재고현황: 3, 최대수량: 1 },
+    { 물품: '볼펜', 카테고리: '문구', 재고현황: 10, 최대수량: 5 },
+    { 물품: '가위', 카테고리: '문구', 재고현황: 2, 최대수량: 5 },
+    { 물품: '연필', 카테고리: '문구', 재고현황: 1, 최대수량: 5 },
+  ]
+  beforeEach(() => {
+    axios.get.mockImplementation((url) =>
+      Promise.resolve({ data: { status: 'success', data: url === '/api/items' ? QTY_ITEMS : DEPTS } }))
+  })
+  const card = (name) => screen.getByRole('button', { name: new RegExp(`${name}.*남은 수량`) })
+  const plus = (name) => screen.getByRole('button', { name: `${name} 수량 늘리기` })
+  const minus = (name) => screen.getByRole('button', { name: `${name} 수량 줄이기` })
+
+  it('stepper raises quantity and the count is the total', async () => {
+    setup(); await loaded()
+    fireEvent.click(card('볼펜'))
+    fireEvent.click(plus('볼펜')); fireEvent.click(plus('볼펜'))
+    expect(screen.getByText('3개 선택됨')).toBeInTheDocument()
+    fireEvent.click(card('우산'))
+    expect(screen.getByText('4개 선택됨')).toBeInTheDocument()
+  })
+
+  it('stops at 최대수량 and disables +', async () => {
+    setup(); await loaded()
+    fireEvent.click(card('볼펜'))
+    for (let i = 0; i < 8; i++) fireEvent.click(plus('볼펜'))
+    expect(screen.getByText('5개 선택됨')).toBeInTheDocument()
+    expect(plus('볼펜')).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('stops at remaining stock when it is lower', async () => {
+    setup(); await loaded()
+    fireEvent.click(card('가위'))
+    for (let i = 0; i < 4; i++) fireEvent.click(plus('가위'))
+    expect(screen.getByText('2개 선택됨')).toBeInTheDocument()
+    expect(plus('가위')).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('minus at 1 deselects', async () => {
+    setup(); await loaded()
+    fireEvent.click(card('볼펜'))
+    fireEvent.click(minus('볼펜'))
+    expect(screen.getByText('0개 선택됨')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '볼펜 수량 줄이기' })).toBeNull()
+  })
+
+  it('minus at 1 moves focus back to the card', async () => {
+    setup(); await loaded()
+    fireEvent.click(card('볼펜'))
+    minus('볼펜').focus()
+    fireEvent.click(minus('볼펜'))
+    expect(document.activeElement).toBe(card('볼펜'))
+  })
+
+  it('announces the quantity with the item name', async () => {
+    setup(); await loaded()
+    fireEvent.click(card('볼펜'))
+    fireEvent.click(plus('볼펜')); fireEvent.click(plus('볼펜'))
+    expect(screen.getByText('볼펜 3개')).toBeInTheDocument()
+  })
+
+  it('no stepper when only one can be borrowed, but the max hint stays', async () => {
+    setup(); await loaded()
+    fireEvent.click(card('연필'))
+    expect(screen.queryByRole('button', { name: '연필 수량 늘리기' })).toBeNull()
+    expect(within(card('연필')).getByText('최대 5개')).toBeInTheDocument()
+  })
+
+  it('failed submit reloads items and clamps the cart', async () => {
+    setup(); await loaded()
+    fireEvent.click(card('볼펜'))
+    fireEvent.click(plus('볼펜')); fireEvent.click(plus('볼펜'))
+    fireEvent.click(next())
+    fireEvent.change(screen.getByLabelText('이름'), { target: { name: 'name', value: '홍길동' } })
+    fireEvent.change(screen.getByLabelText('학번'), { target: { name: 'student_id', value: '202312345' } })
+    fireEvent.change(screen.getByLabelText('학과'), { target: { name: 'department', value: '컴퓨터공학과' } })
+    fireEvent.change(screen.getByLabelText('전화번호'), { target: { name: 'phone', value: '01012345678' } })
+    const LOWERED = QTY_ITEMS.map((i) => (i.물품 === '볼펜' ? { ...i, 최대수량: 2 } : i))
+    axios.get.mockImplementation((url) =>
+      Promise.resolve({ data: { status: 'success', data: url === '/api/items' ? LOWERED : DEPTS } }))
+    fireEvent.click(screen.getByRole('button', { name: /대여 신청하기/ }))
+    await act(async () => { postResolve({ data: { status: 'fail', message: '볼펜은(는) 최대 2개까지 신청할 수 있습니다.' } }) })
+    expect(window.alert).toHaveBeenCalledWith('실패: 볼펜은(는) 최대 2개까지 신청할 수 있습니다.')
+    expect(await screen.findByText('볼펜 ×2')).toBeInTheDocument()
+  })
+
+  it('no stepper for 최대수량 1 items, and max hint for others', async () => {
+    setup(); await loaded()
+    fireEvent.click(card('우산'))
+    expect(screen.queryByRole('button', { name: '우산 수량 늘리기' })).toBeNull()
+    expect(within(card('볼펜')).getByText('최대 5개')).toBeInTheDocument()
+    expect(within(card('우산')).queryByText(/최대/)).toBeNull()
+  })
+
+  it('submits qty and shows ×N on the form step', async () => {
+    setup(); await loaded()
+    fireEvent.click(card('볼펜'))
+    fireEvent.click(plus('볼펜')); fireEvent.click(plus('볼펜'))
+    fireEvent.click(next())
+    expect(screen.getByText('볼펜 ×3')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('이름'), { target: { name: 'name', value: '홍길동' } })
+    fireEvent.change(screen.getByLabelText('학번'), { target: { name: 'student_id', value: '202312345' } })
+    fireEvent.change(screen.getByLabelText('학과'), { target: { name: 'department', value: '컴퓨터공학과' } })
+    fireEvent.change(screen.getByLabelText('전화번호'), { target: { name: 'phone', value: '01012345678' } })
+    fireEvent.click(screen.getByRole('button', { name: /대여 신청하기/ }))
+    expect(axios.post).toHaveBeenCalledWith('/api/borrow', expect.objectContaining({
+      selected_items: [{ name: '볼펜', qty: 3 }],
+    }))
   })
 })
 
@@ -204,5 +317,12 @@ describe('BorrowPage.css tokens', () => {
     const used = [...new Set([...css.matchAll(/var\((--space-\d+)\)/g)].map((m) => m[1]))]
     expect(used.length).toBeGreaterThan(0)
     used.forEach((v) => expect(tokens).toContain(v + ':'))
+  })
+
+  it('cards stretch to equal height and qty buttons are 44px touch targets', () => {
+    const here = dirname(fileURLToPath(import.meta.url))
+    const css = readFileSync(resolve(here, 'BorrowPage.css'), 'utf-8').replace(/\s+/g, ' ')
+    expect(css).toMatch(/\.borrow-item-wrap > \.borrow-item \{[^}]*flex: 1/)
+    expect(css).toMatch(/\.borrow-qty__btn \{[^}]*width: 44px[^}]*height: 44px/)
   })
 })

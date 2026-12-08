@@ -1,12 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
-import { getDirtyItemNames } from '@/lib/stock';
+import { getDirtyItemNames, getMaxQty, getStockChanges } from '@/lib/stock';
 import { ResponsiveTable, Button, Field, Badge, PageHeader } from '@/components/ui';
 import '../AdminCommon.css';
 import './AdminBorrow.css';
 
 const cloneItems = (list) => list.map((item) => ({ ...item }));
+const MAX_QTY_MESSAGE = '최대수량은 1 이상의 정수로 입력해주세요.';
+// 최대수량 입력값 검사: 비었거나 0 이하·소수면 거부 (서버가 조용히 1로 바꾸지 않도록)
+const isValidMaxQty = (value) => /^[1-9]\d*$/.test(String(value ?? '').trim());
 
 function AdminStockPage() {
   const navigate = useNavigate();
@@ -14,7 +17,7 @@ function AdminStockPage() {
   const [original, setOriginal] = useState([]);
 
   // 신규 추가 폼 상태
-  const [newItem, setNewItem] = useState({ name: '', count: 0, category: '' });
+  const [newItem, setNewItem] = useState({ name: '', count: 0, category: '', max_qty: 1 });
 
   useEffect(() => {
     // 1. 권한 체크 (로그인 안 했으면 튕겨내기)
@@ -32,17 +35,21 @@ function AdminStockPage() {
 
   const dirtyNames = useMemo(() => getDirtyItemNames(original, items), [original, items]);
 
-  // 재고 수량 변경 (입력하는 순간 상태 반영)
-  const handleStockChange = (index, val) => {
+  // 재고/최대수량 변경 (입력하는 순간 상태 반영)
+  const handleFieldChange = (index, field, val) => {
     const newItems = [...items];
-    newItems[index] = { ...newItems[index], '재고현황': val };
+    newItems[index] = { ...newItems[index], [field]: val };
     setItems(newItems);
   };
 
   // 변경된 재고 전체 저장
   const saveAllStock = async () => {
+    if (items.some((item) => item['최대수량'] !== undefined && !isValidMaxQty(item['최대수량']))) {
+      alert(MAX_QTY_MESSAGE);
+      return;
+    }
     try {
-      await axios.post('/api/admin/stock/update', { items });
+      await axios.post('/api/admin/stock/update', { items: getStockChanges(original, items) });
       setOriginal(cloneItems(items));
       alert("재고가 전체 저장되었습니다.");
     } catch {
@@ -53,6 +60,10 @@ function AdminStockPage() {
   // 신규 물품 추가
   const handleAddItem = async (e) => {
     e.preventDefault();
+    if (!isValidMaxQty(newItem.max_qty)) {
+      alert(MAX_QTY_MESSAGE);
+      return;
+    }
     try {
       await axios.post('/api/admin/stock/add', newItem);
       alert("추가되었습니다.");
@@ -99,7 +110,22 @@ function AdminStockPage() {
           className="stock-input"
           aria-label={`${item['물품']} 재고`}
           value={item['재고현황']}
-          onChange={(e) => handleStockChange(items.indexOf(item), e.target.value)}
+          onChange={(e) => handleFieldChange(items.indexOf(item), '재고현황', e.target.value)}
+        />
+      ),
+    },
+    {
+      key: 'maxQty',
+      header: '최대수량',
+      render: (item) => (
+        <input
+          type="number"
+          min="1"
+          step="1"
+          className="stock-input"
+          aria-label={`${item['물품']} 최대수량`}
+          value={item['최대수량'] ?? getMaxQty(item)}
+          onChange={(e) => handleFieldChange(items.indexOf(item), '최대수량', e.target.value)}
         />
       ),
     },
@@ -117,7 +143,7 @@ function AdminStockPage() {
 
   return (
     <div className="admin-borrow admin-stock-page">
-      <PageHeader title="재고 현황 관리" description="수량을 수정한 뒤 전체 저장을 눌러야 반영됩니다." />
+      <PageHeader title="재고 현황 관리" description="수량을 수정한 뒤 전체 저장을 눌러야 반영됩니다. 최대수량은 한 번 신청에 빌릴 수 있는 개수입니다(1이면 1개만)." />
 
       {adminRole === 'master' && (
         <section className="stock-add">
@@ -131,6 +157,9 @@ function AdminStockPage() {
             </Field>
             <Field label="카테고리" htmlFor="stock-new-category">
               <input id="stock-new-category" type="text" placeholder="카테고리" required onChange={e => setNewItem({ ...newItem, category: e.target.value })} />
+            </Field>
+            <Field label="최대수량" htmlFor="stock-new-max">
+              <input id="stock-new-max" type="number" min="1" step="1" placeholder="1" value={newItem.max_qty} onChange={e => setNewItem({ ...newItem, max_qty: e.target.value })} />
             </Field>
             <Button type="submit">추가</Button>
           </form>

@@ -26,11 +26,23 @@ describe('SuccessPage', () => {
 
   it('uses contact.room and rental.cancel_notice from site info', () => {
     setSiteInfo({ 'contact.room': '공대방(N999)', 'rental.cancel_notice': '자동 취소 안내A\n안내B' })
-    setup({ items: ['우산'], date: '2026-10-21', returnDate: '2026-10-25' })
+    setup({ items: [{ name: '우산', qty: 1 }], date: '2026-10-21', returnDate: '2026-10-25' })
     expect(screen.getAllByText(/공대방\(N999\)/).length).toBe(2)
     expect(screen.queryByText(/N507/)).toBeNull()
     expect(screen.getByText(/자동 취소 안내A/)).toBeInTheDocument()
     expect(screen.getByText(/안내B/)).toBeInTheDocument()
+  })
+
+  it('shows ×N for multi-quantity items', () => {
+    setup({ items: [{ name: '볼펜', qty: 3 }, { name: '우산', qty: 1 }], date: '2026-10-21', returnDate: '2026-10-25' })
+    expect(screen.getByText('볼펜 ×3')).toBeInTheDocument()
+    expect(screen.getByText('우산')).toBeInTheDocument()
+  })
+
+  it('still renders items saved as plain names (older history state)', () => {
+    setup({ items: ['우산', '돗자리'], date: '2026-10-21', returnDate: '2026-10-25' })
+    expect(screen.getByText('우산')).toBeInTheDocument()
+    expect(screen.getByText('돗자리')).toBeInTheDocument()
   })
 
   it('redirects without state', () => {
@@ -39,7 +51,7 @@ describe('SuccessPage', () => {
   })
 
   it('shows info and check link', () => {
-    setup({ items: ['우산'], date: '2026-10-21', returnDate: '2026-10-25' })
+    setup({ items: [{ name: '우산', qty: 1 }], date: '2026-10-21', returnDate: '2026-10-25' })
     expect(screen.getByText('대여 신청이 완료되었습니다!')).toBeInTheDocument()
     expect(screen.getAllByText(/공대방\(N507\)/).length).toBeGreaterThan(0)
     expect(screen.getByText('2026-10-25')).toBeInTheDocument()

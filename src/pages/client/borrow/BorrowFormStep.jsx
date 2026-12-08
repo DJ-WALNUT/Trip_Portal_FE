@@ -1,4 +1,5 @@
 import { Button, BottomBar, Field } from '@/components/ui'
+import { formatCartItem } from '@/lib/stock'
 
 function BorrowFormStep({ cart, departments, formData, onChange, onBack, onEditItems, onSubmit, submitting }) {
   return (
@@ -9,7 +10,7 @@ function BorrowFormStep({ cart, departments, formData, onChange, onBack, onEditI
           <button type="button" className="borrow-link" onClick={onEditItems}>물품 수정</button>
         </div>
         <div className="borrow-tags">
-          {Array.from(cart).map((name) => <span key={name} className="borrow-tag">{name}</span>)}
+          {Array.from(cart).map(([name, qty]) => <span key={name} className="borrow-tag">{formatCartItem(name, qty)}</span>)}
         </div>
       </section>
 

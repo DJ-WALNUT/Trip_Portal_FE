@@ -4,6 +4,7 @@ import { Button, Card } from '@/components/ui';
 import LucianIcon from '@/components/icons/LucianIcon';
 import MultilineText from '@/components/MultilineText';
 import { useSiteInfo } from '@/context/SiteInfoContext';
+import { formatCartItem } from '@/lib/stock';
 import './SuccessPage.css';
 
 function SuccessPage() {
@@ -40,7 +41,8 @@ function SuccessPage() {
           <p className="success-label">[대여 물품]</p>
           <ul className="success-tags">
             {items.map((item, idx) => (
-              <li key={idx}>{item}</li>
+              // 배포 전 신청의 기록 상태는 이름 문자열 배열일 수 있다
+              <li key={idx}>{typeof item === 'string' ? item : formatCartItem(item.name, item.qty)}</li>
             ))}
           </ul>
 
